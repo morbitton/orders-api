@@ -1,14 +1,12 @@
-```yaml
 name: CI
 
-on:
+"on":
   push:
   pull_request:
 
 jobs:
   test:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v6
 
@@ -22,7 +20,12 @@ jobs:
       - name: Run tests
         env:
           VAT_RATE: ${{ vars.VAT_RATE }}
-        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results.xml
+        run: |
+          node --test \
+            --test-reporter=spec \
+            --test-reporter-destination=stdout \
+            --test-reporter=junit \
+            --test-reporter-destination=test-results.xml
 
       - name: Upload test report
         if: always()
@@ -42,21 +45,20 @@ jobs:
   report:
     needs: test
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/download-artifact@v8
         with:
           name: test-results
 
       - name: Count test cases
-        run: echo "Tests in report: $(grep -c '<testcase' test-results.xml)"
+        run: |
+          echo "Tests in report: $(grep -c '<testcase' test-results.xml)"
 
   deploy-staging:
     needs: test
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: staging
-
     steps:
       - name: Deploy to staging
         env:
@@ -69,7 +71,6 @@ jobs:
     needs: deploy-staging
     runs-on: ubuntu-latest
     environment: production
-
     steps:
       - name: Deploy to production
         run: echo "Deploying to production (approved manually)"
